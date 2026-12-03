@@ -1,0 +1,442 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Dark mode is opt-in: the theme toggle adds .dark to <html> (see lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------------- */
+/* Design tokens                                                              */
+/* ------------------------------------------------------------------------- */
+@theme inline {
+  /* Inter is bundled, so Mac and Windows render the same face. The tail covers
+     Malayalam on each platform (Noto on Android, Nirmala UI on Windows, Sangam MN on Mac). */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Noto Sans Malayalam', 'Nirmala UI', 'Malayalam Sangam MN', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-destructive: var(--destructive);
+  --color-sidebar: var(--sidebar);
+
+  /* Charts: validated with the dataviz palette checks */
+  --color-chart-1: var(--chart-1);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+  --color-funnel-1: var(--funnel-1);
+  --color-funnel-2: var(--funnel-2);
+  --color-funnel-3: var(--funnel-3);
+
+  /* Glass cards: a bright top edge (the "lip" of the glass) over a soft lift. */
+  --shadow-card:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.75), 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --shadow-pop:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.85), 0 28px 56px -20px rgb(15 23 42 / 0.28), 0 8px 18px -8px rgb(15 23 42 / 0.1);
+  --shadow-glow: 0 10px 28px -8px color-mix(in oklab, var(--primary) 60%, transparent);
+
+  --animate-shimmer: shimmer 1.6s infinite;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --background: #eef2f7;
+  --foreground: #0f1729;
+
+  /* Frosted surfaces: translucent white over the colour canvas below. */
+  --surface: rgb(255 255 255 / 0.64);
+  --surface-2: rgb(248 250 252 / 0.62);
+  --surface-3: rgb(226 232 240 / 0.48);
+  --muted: rgb(226 232 240 / 0.6);
+  --muted-foreground: #525d6e;
+  --subtle: #7a8494;
+  --border: rgb(15 23 42 / 0.08);
+  --border-strong: rgb(15 23 42 / 0.14);
+  --input: rgb(15 23 42 / 0.13);
+  --ring: #2563eb;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-soft: rgb(37 99 235 / 0.1);
+  --primary-soft-foreground: #1d4ed8;
+  --destructive: #dc2626;
+  --sidebar: rgb(255 255 255 / 0.55);
+
+  /* Floating glass (panels, menus, bars) gets a real backdrop blur. */
+  --glass-pop-bg: rgb(255 255 255 / 0.76);
+  --glass-bar-bg: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.65);
+
+  --chart-1: #2370cd;
+  --chart-grid: rgb(15 23 42 / 0.07);
+  --chart-axis: rgb(15 23 42 / 0.2);
+  --funnel-1: #519ced;
+  --funnel-2: #2370cd;
+  --funnel-3: #1757ac;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Base                                                                       */
+/* ------------------------------------------------------------------------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    /* Slim, translucent scrollbars: Windows shows classic grey bars otherwise; macOS overlays them. */
+    scrollbar-width: thin;
+    scrollbar-color: rgb(15 23 42 / 0.22) transparent;
+  }
+
+  /*
+   * Desktop density: at browser zoom 100% the app renders at 72% of its base size
+   * (what the owner chose: 80% browser zoom on the earlier 90% build). Every size
+   * is in rem, so text, spacing, icons and panels shrink together — change this
+   * one number to make everything bigger or smaller. Phones stay at 100%: staff tap
+   * with thumbs, and iOS zooms into inputs smaller than 16px.
+   * (Media-query rem always means 16px, so this breakpoint is 1024px.)
+   */
+  @media (min-width: 64rem) {
+    html {
+      font-size: 72%;
+    }
+  }
+
+  /*
+   * Retina screens (most Macs) draw each CSS pixel physically ~10% smaller than a
+   * typical Windows laptop at 125% scaling, so they get 80% to look the same size.
+   */
+  @media (min-width: 64rem) and (min-resolution: 1.75dppx) {
+    html {
+      font-size: 80%;
+    }
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--app-font, var(--font-sans));
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100dvh;
+  }
+
+  /*
+   * The colour canvas the glass sits on: soft pastel light + a whisper of grain.
+   * It is a fixed layer, painted once, so scrolling stays smooth on any GPU.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 55% 50% at 6% 0%, rgb(96 150 255 / 0.4), transparent 70%),
+      radial-gradient(ellipse 45% 45% at 96% 6%, rgb(167 139 250 / 0.36), transparent 70%),
+      radial-gradient(ellipse 50% 50% at 88% 96%, rgb(45 212 191 / 0.3), transparent 70%),
+      radial-gradient(ellipse 45% 45% at 8% 94%, rgb(244 143 190 / 0.26), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 50% 50%, rgb(125 211 252 / 0.16), transparent 70%),
+      linear-gradient(160deg, #f4f7fc 0%, #ecf0f7 55%, #eef2f8 100%);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+
+  /* Safari and older Chromium use these; newer Chrome/Edge use scrollbar-color above. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(15 23 42 / 0.2);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(15 23 42 / 0.32);
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Glass                                                                      */
+/* ------------------------------------------------------------------------- */
+
+/* Floating glass: dialogs, sheets, menus, search, chart tooltips. */
+@utility glass-pop {
+  background-color: var(--glass-pop-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+/* Bars and the sidebar: content scrolls underneath, so they blur it. */
+@utility glass-bar {
+  background-color: var(--glass-bar-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+/*
+ * Glass cards: a light-to-clear fill, a bright lit edge and a faint outer hairline so
+ * the card still reads on white. No live blur here: the canvas behind is already soft,
+ * so it looks frosted for free and long lists scroll smoothly on any laptop.
+ */
+@utility glass-card {
+  background-color: transparent;
+  background-image: linear-gradient(150deg, rgb(255 255 255 / 0.82) 0%, rgb(255 255 255 / 0.56) 100%);
+  border-color: rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.9),
+    0 0 0 1px rgb(15 23 42 / 0.05),
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 12px 32px -16px rgb(30 41 59 / 0.22);
+}
+
+/* A shallow tray that holds glass cards (job board columns). */
+@utility glass-tray {
+  background-color: rgb(255 255 255 / 0.26);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.6);
+}
+
+/* Dimmed, frosted backdrop behind dialogs and sheets. */
+@utility glass-overlay {
+  background-color: rgb(15 23 42 / 0.22);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Utilities                                                                  */
+/* ------------------------------------------------------------------------- */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(15 23 42 / 0.22) transparent;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Indian number-plate look for registration numbers (solid soft blue, no side strip). */
+@utility plate {
+  font-family: var(--app-font, var(--font-sans));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #1e3a8a;
+  background: #dbeafe;
+  border: 1.5px solid #1e3a8a;
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.06);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Toasts (sonner): follow the app scale and become glass too                 */
+/* ------------------------------------------------------------------------- */
+:root [data-sonner-toaster][data-sonner-theme='light'] {
+  --width: 22.25rem !important;
+  --normal-bg: rgb(255 255 255 / 0.78);
+  --normal-border: rgb(255 255 255 / 0.7);
+  --success-bg: rgb(236 253 243 / 0.82);
+  --success-border: rgb(187 247 208 / 0.8);
+  --error-bg: rgb(254 242 242 / 0.86);
+  --error-border: rgb(254 202 202 / 0.8);
+  --info-bg: rgb(239 246 255 / 0.84);
+  --warning-bg: rgb(255 251 235 / 0.86);
+}
+
+[data-sonner-toast] {
+  font-size: 0.8125rem !important;
+  padding: 1rem !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-pop) !important;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Accessibility & fallbacks                                                  */
+/* ------------------------------------------------------------------------- */
+
+/*
+ * Windows "Transparency effects: off" (also switched off by battery saver) and macOS
+ * "Reduce transparency" both arrive here. The glass look stays — it is the app's design —
+ * but floating panels become more solid so text over moving content stays crisp.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-pop-bg: rgb(255 255 255 / 0.9);
+    --glass-bar-bg: rgb(255 255 255 / 0.8);
+  }
+}
+
+/* Very old browsers without backdrop blur: make floating glass nearly opaque so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-pop-bg: rgb(255 255 255 / 0.97);
+    --glass-bar-bg: rgb(255 255 255 / 0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Dark theme                                                                 */
+/* ------------------------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+  --background: #0a0f1d;
+  --foreground: #e8ecf4;
+
+  --surface: rgb(30 41 59 / 0.55);
+  --surface-2: rgb(15 23 42 / 0.55);
+  --surface-3: rgb(51 65 85 / 0.45);
+  --muted: rgb(51 65 85 / 0.5);
+  --muted-foreground: #a6b0c3;
+  --subtle: #7f8aa0;
+  --border: rgb(255 255 255 / 0.09);
+  --border-strong: rgb(255 255 255 / 0.17);
+  --input: rgb(255 255 255 / 0.16);
+  --ring: #60a5fa;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-foreground: #ffffff;
+  --primary-soft: rgb(59 130 246 / 0.2);
+  --primary-soft-foreground: #93c5fd;
+  --destructive: #f87171;
+  --sidebar: rgb(15 23 42 / 0.55);
+
+  --glass-pop-bg: rgb(15 23 42 / 0.82);
+  --glass-bar-bg: rgb(15 23 42 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.1);
+
+  --chart-1: #60a5fa;
+  --chart-grid: rgb(255 255 255 / 0.08);
+  --chart-axis: rgb(255 255 255 / 0.22);
+  --funnel-1: #7bb4f5;
+  --funnel-2: #3b82f6;
+  --funnel-3: #1d4ed8;
+}
+
+.dark body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 55% 50% at 6% 0%, rgb(59 110 230 / 0.34), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 96% 6%, rgb(124 92 230 / 0.3), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 88% 96%, rgb(20 150 140 / 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 8% 94%, rgb(190 80 140 / 0.18), transparent 70%),
+    linear-gradient(160deg, #0b1222 0%, #0a0f1d 55%, #0c1324 100%);
+}
+
+.dark .glass-card {
+  background-image: linear-gradient(150deg, rgb(30 41 59 / 0.78) 0%, rgb(17 24 39 / 0.58) 100%);
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+.dark .glass-tray {
+  background-color: rgb(255 255 255 / 0.04);
+}
+.dark .glass-overlay {
+  background-color: rgb(0 0 0 / 0.5);
+}
+.dark .shadow-card {
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+}
+.dark .shadow-pop {
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.08), 0 28px 56px -20px rgb(0 0 0 / 0.7), 0 8px 18px -8px rgb(0 0 0 / 0.4);
+}
+/* Hard-coded white edges, rings and fills become soft light-on-dark equivalents. */
+.dark [class*='border-white'] {
+  border-color: rgb(255 255 255 / 0.1);
+}
+.dark [class*='ring-white'] {
+  --tw-ring-color: rgb(15 23 42 / 0.9);
+}
+.dark [class*='bg-white/'] {
+  background-color: rgb(255 255 255 / 0.04);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.2);
+  background-clip: padding-box;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 255 255 / 0.32);
+}

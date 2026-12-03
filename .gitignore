@@ -1,0 +1,16 @@
+# dependencies and build output
+node_modules
+dist
+dist-ssr
+
+# local environment (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# logs, editors, OS
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
